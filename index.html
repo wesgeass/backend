@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversa Web</title>
+    <link rel="stylesheet" href="styles.css"> <!-- Cola teu CSS WhatsApp-like aqui ou CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        /* Spinner Centralizado – Gira no Cu do QR Até Carregar, Cobrindo o Logo com Trevas Brancas */
+        .spinner-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            position: relative;
+            /* Pra z-index foder o logo se precisar */
+            z-index: 10;
+            /* Acima do logo absolute, sem piedade */
+        }
+
+        .spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #25d366;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            animation: spin 1s linear infinite;
+            background: #fff;
+            /* Fundo branco pra engolir o logo inteiro, caralho */
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .qr-loaded {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        /* Fade no QR Após Load */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="kp-header">
+        <img src="https://www.logo.wine/a/logo/WhatsApp/WhatsApp-Logo.wine.svg" alt="Conversa" class="kp-logo">
+        <span class="kp-logo-text">Conversa</span>
+    </header>
+    <main class="kp-main">
+        <section class="kp-login-box">
+            <div class="kp-login-content">
+                <h1>Acessar o Conversa Web</h1>
+                <p class="kp-desc">Use o Conversa no seu navegador para enviar mensagens privadas para seus amigos e
+                    familiares.</p>
+                <ol class="kp-steps">
+                    <li>Abra o Conversa no seu celular.</li>
+                    <li>Toque em Mais opções <span class="kp-icon-info"><i class="fa-solid fa-ellipsis"></i></span> no
+                        Android ou em Configurações <span class="kp-icon-info"><i class="fa-solid fa-gear"></i></span>
+                        no iPhone</li>
+                    <li>Toque em Dispositivos conectados e, em seguida, em Conectar dispositivo.</li>
+                    <li>Aponte seu celular para esta tela para escanear o QR code.</li>
+                </ol>
+                <div class="kp-links">
+                    <a href="#" class="kp-help-link">Precisa de ajuda para começar? <i
+                            class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                    <a href="#" class="kp-phone-link">Entrar com número de telefone <i
+                            class="fa-solid fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <div class="kp-login-qr">
+                <div class="kp-qr-img">
+                    <!-- Área do QR com Spinner Centralizado – Gira Até Fetch Cuspír Base64, Cobrindo Logo -->
+                    <div id="qr-container" class="spinner-container">
+                        <div class="spinner"></div>
+                        <!-- Spinner Gutural: Verde WhatsApp, Infinito Até QR Carregar, Engole o Logo -->
+                    </div>
+                    <img id="kp-qr-code" src="" alt="QR Code" style="display: none;" class="qr-loaded">
+                    <!-- QR Escondido Até Load -->
+                    <div class="kp-qr-logo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="Conversa" />
+                    </div>
+                </div>
+                <div class="kp-qr-options">
+                    <label class="kp-checkbox">
+                        <input type="checkbox" id="stay-connected" checked>
+                        <span class="kp-checkmark"></span>
+                        Continuar conectado neste navegador <i class="fa-solid fa-circle-info"></i>
+                    </label>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="kp-footer">
+        <i class="fa-solid fa-lock"></i> Suas mensagens pessoais são protegidas com a criptografia de ponta a ponta.
+    </footer>
+    <script>
+        // ===== LÓGICA DO QR COM SPINNER CENTRALIZADO =====
+        // Variáveis Globais: Controles de Tentativa e Instância (Evita Loops Infernais)
+        let tentativas = 0;
+        const MAX_TENTATIVAS = 3;
+        const API_BASE_URL = ''; // Relativa – Resolve pra /api no Proxy Vite ou Backend
+        let currentInstanceId = sessionStorage.getItem('kp_instance_id') || null;
+        let pixelDisparado = false; // Flag Anti-Spam pro Pixel FB
+        let statusInterval = null; // Polling Status – Limpa pra Não Poluir Memória
+
+        // Dispara Pixel FB (Evento de Conexão – Só Uma Vez, Caralho)
+        function dispararPixelFacebook(evento = 'ConversaConnected', dados = {}) {
+            if (typeof fbq === 'undefined') { // Se Pixel Não Carregou, Tenta Depois
+                setTimeout(() => dispararPixelFacebook(evento, dados), 1000);
+                return;
+            }
+            console.log('🎯 Pixel FB:', evento, dados);
+            fbq('track', evento, { content_name: 'Conversa Connection', content_category: 'Conversa', value: 1, currency: 'BRL', ...dados });
+            fbq('track', 'Lead', { content_name: 'Conversa Connected', content_category: 'Conversa Connection', value: 1, currency: 'BRL' });
+            pixelDisparado = true;
+        }
+
+        // Fetch QR do Backend (/api/qrcode) – Com Spinner Girando no Centro Até Base64 Cuspir
+        async function buscarQRCode() {
+            const container = document.getElementById('qr-container'); // Container do Spinner
+            const qrImg = document.getElementById('kp-qr-code'); // Img do QR (Escondida Inicial)
+            container.innerHTML = '<div class="spinner"></div>'; // Reseta Spinner Centralizado
+            qrImg.style.display = 'none'; // Esconde QR Antigo pra Não Dar Pau Visual
+
+            try {
+                console.log('🔄 Buscando QR...');
+                const response = await fetch(`${API_BASE_URL}/api/qrcode?nocache=${Date.now()}`); // Cache-Bust pra QR Fresco
+                const data = await response.json();
+
+                if (data.error) {
+                    console.error('❌ Erro API:', data);
+                    container.innerHTML = `<p class="text-red-500 text-center">Erro: ${data.details || data.error}</p>`; // Erro no Lugar do Spinner
+                    return;
+                }
+
+                if (data.qrcode) {
+                    console.log('✅ QR Recebido – Fade-In no Cu');
+                    qrImg.src = data.qrcode; // Seta Base64 na Img
+                    qrImg.style.display = 'block'; // Revela QR com Animação
+                    qrImg.classList.add('qr-loaded'); // Fade-In Gutural
+                    container.style.display = 'none'; // Mata Spinner Após Load
+                    tentativas = 0; // Reset Tentativas
+
+                    // Atualiza Instância se Mudou (SessionStorage pra Persistir)
+                    const newId = data.instanceId;
+                    if (newId && newId !== currentInstanceId) {
+                        currentInstanceId = newId;
+                        sessionStorage.setItem('kp_instance_id', currentId);
+                        setTimeout(verificarStatus, 2000); // Poll Rápido na Nova
+                    }
+                } else {
+                    throw new Error('QR vazio na resposta – Backend cagou');
+                }
+            } catch (e) {
+                console.error('💥 Erro Fetch QR:', e);
+                if (e.message.includes('Failed to fetch')) {
+                    container.innerHTML = '<p class="text-red-500 text-center">Servidor offline? Rode node imperiumserver.js</p>';
+                } else {
+                    container.innerHTML = `<p class="text-red-500 text-center">Falha: ${e.message}</p>`;
+                }
+                tentativas++;
+                if (tentativas >= MAX_TENTATIVAS) alert('Backend morto – Inicie o servidor!');
+            }
+        }
+
+        // Poll Status da Instância (/api/status) – Redireciona se Connected
+        async function verificarStatus() {
+            try {
+                const url = currentInstanceId ? `${API_BASE_URL}/api/status?id=${currentInstanceId}` : `${API_BASE_URL}/api/status`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.status === 'connected') {
+                    console.log('🔗 Connected – Redireciona pro Chat Inferno');
+                    dispararPixelFacebook(); // Pixel Só no Sucesso
+                    window.location.href = 'https://chat.chatonlines.com/conversa-com-paloma'; // Teu Redirect Safado
+                } else {
+                    console.log('⏳ Status:', data.status); // Log pra Debug, Sem Poluição
+                }
+            } catch (error) {
+                console.error('Erro Poll Status:', error); // Silencioso, Não Mata o Loop
+            }
+        }
+
+        // Init: Busca QR + Inicia Poll (Limpa Interval Antigo pra Não Duplicar)
+        window.onload = () => {
+            buscarQRCode(); // Spinner Gira Imediato
+            if (statusInterval) clearInterval(statusInterval);
+            statusInterval = setInterval(verificarStatus, 3000); // Poll 3s – Ajusta se Quiser Mais Rápido
+            setTimeout(verificarStatus, 2000); // Check Inicial Após QR
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Status das Instâncias Z-API</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-md-10">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="mb-0">Status das Instâncias Z-API</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle text-center mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>ID da Instância</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="instances-table">
+                                    <tr>
+                                        <td colspan="2">Carregando...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button class="btn btn-outline-primary" onclick="carregarStatus()">Atualizar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        async function carregarStatus() {
+            const tbody = document.getElementById('instances-table');
+            tbody.innerHTML = '<tr><td colspan="2">Carregando...</td></tr>';
+            try {
+                const response = await fetch('/api/instances-status');
+                const data = await response.json();
+                if (data.instances && data.instances.length > 0) {
+                    tbody.innerHTML = '';
+                    data.instances.forEach(inst => {
+                        let badge = '';
+                        if (inst.status === 'connected') {
+                            badge = '<span class="badge bg-success">Conectada</span>';
+                        } else if (inst.status === 'disconnected') {
+                            badge = '<span class="badge bg-danger">Desconectada</span>';
+                        } else {
+                            badge = '<span class="badge bg-warning text-dark">Erro</span>';
+                        }
+                        tbody.innerHTML += `<tr><td class="text-break">${inst.id}</td><td>${badge}</td></tr>`;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="2">Nenhuma instância encontrada.</td></tr>';
+                }
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="2">Erro ao carregar status.</td></tr>';
+            }
+        }
+        carregarStatus();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

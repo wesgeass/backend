@@ -1,0 +1,26 @@
+{
+  "name": "imperium-sender-backend",
+  "version": "1.0.0",
+  "description": "Backend API para ImperiumSender - Sistema de envio em massa WhatsApp",
+  "main": "imperiumserver.js",
+  "scripts": {
+    "start": "node imperiumserver.js",
+    "dev": "nodemon imperiumserver.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "node-fetch": "^2.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "whatsapp",
+    "bulk",
+    "sender",
+    "api"
+  ],
+  "author": "Imperador Zeref",
+  "license": "MIT"
+}
